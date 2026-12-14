@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>பள்ளிக் கட்டணம் – பார்வை</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#6b7686;--pr:#17365d;--ok:#1d8a4b;--bad:#c0392b;--ln:#e2e7ef}
+@media(prefers-color-scheme:dark){:root{--bg:#10151d;--card:#1a212c;--tx:#e8edf5;--mu:#93a0b3;--pr:#7fb0ee;--ok:#4cc382;--bad:#ff7b6b;--ln:#2a3342}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Tamil",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:70px}
+header{background:var(--pr);color:#fff;padding:14px 16px}header b{font-size:17px}header small{display:block;opacity:.85;margin-top:2px}
+@media(prefers-color-scheme:dark){header{color:#0b1320}}
+main{padding:12px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+input,select{width:100%;padding:12px;border:1px solid var(--ln);border-radius:10px;font-size:16px;background:var(--card);color:var(--tx)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}.row:last-child{border:0}
+.mu{color:var(--mu);font-size:13px}.big{font-size:22px;font-weight:700}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.res{cursor:pointer}.res:active{background:var(--bg)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln)}
+nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--mu);font-size:13px}nav button.on{color:var(--pr);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--bg)}
+h3{margin:14px 0 6px;font-size:15px}
+</style></head><body>
+<header><b>பள்ளிக் கட்டணம் – பார்வை மட்டும்</b><small id="asof">பூட்டப்பட்டுள்ளது</small></header>
+<main id="m"></main>
+<nav><button data-t="s" class="on">🔍 தேடல்</button><button data-t="o">⚠️ நிலுவை</button><button data-t="c">💰 வசூல்</button></nav>
+<script>
+let DATA;
+let S,R;const $=s=>document.querySelector(s),m=$('#m');
+const fm=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=s=>{const[y,mo,d]=s.split('-');return d+'-'+mo+'-'+y};
+const T={s:search,o:outstanding,c:collection};let cur='s';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cur=b.dataset.t;T[cur]()});
+function search(){
+ m.innerHTML='<input id="q" placeholder="மாணவர் ID அல்லது பெயர்" autocomplete="off"><div id="r" style="margin-top:10px"></div>';
+ const q=$('#q');q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){$('#r').innerHTML='<p class="mu">ID அல்லது பெயரின் ஒரு பகுதியை உள்ளிடுங்கள்.</p>';return}
+  const L=S.filter(s=>s.id===v||s.id.startsWith(v)||s.name.toLowerCase().includes(v)).slice(0,25);
+  $('#r').innerHTML=L.length?L.map(s=>`<div class="card res" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mu">#${s.id} · ${esc(s.cls)}</span><div class="mu">நிலுவை: <b class="${s.so+s.vo?'bad':'ok'}">${fm(s.so+s.vo)}</b></div></div>`).join(''):'<p class="mu">கிடைக்கவில்லை.</p>';
+  document.querySelectorAll('.res').forEach(e=>e.onclick=()=>detail(e.dataset.id))};q.oninput();q.focus()}
+function detail(id){
+ const s=S.find(x=>x.id===id),H=R.filter(r=>r[3]===id).sort((a,b)=>a[1]<b[1]?-1:1);
+ const k={S:'பள்ளி',V:'வேன்',O:'பிற'};
+ m.innerHTML=`<p><a href="#" id="bk">← பின்</a></p><div class="card"><div class="big">${esc(s.name)}</div><div class="mu">ID ${s.id} · வகுப்பு ${esc(s.cls)}${s.van?' · வேன்: '+esc(s.route||''):''}</div></div>
+ <div class="grid"><div class="card"><div class="mu">பள்ளிக் கட்டணம்</div><div class="row"><span>கட்டணம்</span><b>${fm(s.sf)}</b></div><div class="row"><span>செலுத்தியது</span><b>${fm(s.sp)}</b></div><div class="row"><span>நிலுவை</span><b class="${s.so?'bad':'ok'}">${fm(s.so)}</b></div></div>
+ <div class="card"><div class="mu">வேன் கட்டணம்</div>${s.van?`<div class="row"><span>கட்டணம்</span><b>${fm(s.vf??(s.vp+s.vo))}</b></div><div class="row"><span>செலுத்தியது</span><b>${fm(s.vp)}</b></div><div class="row"><span>நிலுவை</span><b class="${s.vo?'bad':'ok'}">${fm(s.vo)}</b></div>`:'<div class="mu" style="padding:8px 0">வேன் இல்லை</div>'}</div></div>
+ <div class="card"><div class="mu">மொத்த நிலுவை</div><div class="big ${s.so+s.vo?'bad':'ok'}">${fm(s.so+s.vo)}</div></div>
+ <h3>கட்டண வரலாறு</h3>${H.length?H.map(r=>`<div class="card"><div class="row"><b>${fd(r[1])}</b><b>${fm(r[4])}</b></div><div class="mu">${k[r[0]]}${r[0]==='V'&&r[6]?' · '+esc(r[6]):''}${r[0]==='O'&&r[6]?' · '+esc(r[6]):''} · ரசீது ${esc(r[2])} · ${esc(r[5])}</div></div>`).join(''):'<p class="mu">பதிவுகள் இல்லை.</p>'}`;
+ $('#bk').onclick=e=>{e.preventDefault();search()}}
+function outstanding(){
+ const cl=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ m.innerHTML=`<select id="f"><option value="">அனைத்து வகுப்புகள்</option>${cl.map(c=>`<option>${esc(c)}</option>`).join('')}</select><select id="t" style="margin-top:8px"><option value="a">பள்ளி + வேன்</option><option value="s">பள்ளி மட்டும்</option><option value="v">வேன் மட்டும்</option></select><div id="r" style="margin-top:10px"></div>`;
+ const go=()=>{const c=$('#f').value,t=$('#t').value;const val=s=>t==='s'?s.so:t==='v'?s.vo:s.so+s.vo;
+  const L=S.filter(s=>(!c||s.cls===c)&&val(s)>0).sort((a,b)=>val(b)-val(a));const tot=L.reduce((a,s)=>a+val(s),0);
+  $('#r').innerHTML=`<div class="card"><div class="mu">${L.length} மாணவர்கள் · மொத்த நிலுவை</div><div class="big bad">${fm(tot)}</div></div>`+L.slice(0,200).map(s=>`<div class="card res" data-id="${s.id}"><div class="row"><b>${esc(s.name)}</b><b class="bad">${fm(val(s))}</b></div><div class="mu">#${s.id} · ${esc(s.cls)}</div></div>`).join('')+(L.length>200?'<p class="mu">முதல் 200 மட்டும் – வகுப்பைத் தேர்ந்தெடுக்கவும்.</p>':'');
+  document.querySelectorAll('.res').forEach(e=>e.onclick=()=>detail(e.dataset.id))};
+ $('#f').onchange=go;$('#t').onchange=go;go()}
+function collection(){
+ m.innerHTML=`<input type="date" id="d" value="${DATA.asof}"><div id="r" style="margin-top:10px"></div>`;
+ const go=()=>{const d=$('#d').value,L=R.filter(r=>r[1]===d);const sum=t=>L.filter(r=>r[0]===t).reduce((a,r)=>a+r[4],0);
+  const by={};L.forEach(r=>by[r[5]||'-']=(by[r[5]||'-']||0)+r[4]);
+  $('#r').innerHTML=`<div class="card"><div class="mu">${fd(d)} – மொத்த வசூல்</div><div class="big ok">${fm(sum('S')+sum('V')+sum('O'))}</div><div class="mu">${L.length} ரசீதுகள்</div></div>
+  <div class="card"><div class="row"><span>பள்ளிக் கட்டணம்</span><b>${fm(sum('S'))}</b></div><div class="row"><span>வேன் கட்டணம்</span><b>${fm(sum('V'))}</b></div><div class="row"><span>பிற வசூல்</span><b>${fm(sum('O'))}</b></div></div>
+  <div class="card"><div class="mu">செலுத்தும் முறை</div>${Object.entries(by).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${fm(v)}</b></div>`).join('')||'<div class="mu">இல்லை</div>'}</div>`};
+ $('#d').onchange=go;go()}
+
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(pw){
+ const r=await fetch('data.enc.json?'+Date.now());if(!r.ok)throw new Error('தரவுக் கோப்பு இல்லை');
+ const e=await r.json();
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));
+ DATA=JSON.parse(new TextDecoder().decode(pt));
+ DATA.students.forEach(s=>s.cls=String(s.cls||'').replace(/[-\s]+$/,''));
+ S=DATA.students;R=DATA.receipts;
+ $('#asof').textContent='கடைசிப் புதுப்பிப்பு: '+DATA.generated;
+ document.querySelector('nav').style.display='flex';
+ search();
+}
+function lock(){
+ m.innerHTML='<div class="card"><h3 style="margin-top:0">கடவுச்சொல்</h3><input id="pw" type="password" autocomplete="current-password" placeholder="கடவுச்சொல்"><button id="go" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px">திற</button><p id="er" class="bad"></p></div>';
+ const go=async()=>{$('#er').textContent='';try{await unlock($('#pw').value)}catch(x){$('#er').textContent=(x&&x.name==='OperationError')?'கடவுச்சொல் தவறு':String((x&&x.message)||x)}};
+ $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};$('#pw').focus()}
+document.querySelector('nav').style.display='none';
+lock();
+</script></body></html>
