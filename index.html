@@ -37,7 +37,7 @@ function search(){
   $('#r').innerHTML=L.length?L.map(s=>`<div class="card res" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mu">#${s.id} · ${esc(s.cls)}</span><div class="mu">நிலுவை: <b class="${s.so+s.vo?'bad':'ok'}">${fm(s.so+s.vo)}</b></div></div>`).join(''):'<p class="mu">கிடைக்கவில்லை.</p>';
   document.querySelectorAll('.res').forEach(e=>e.onclick=()=>detail(e.dataset.id))};q.oninput();q.focus()}
 function detail(id){
- const s=S.find(x=>x.id===id),H=R.filter(r=>r[3]===id).sort((a,b)=>a[1]<b[1]?-1:1);
+ const s=S.find(x=>x.id===id),H=R.filter(r=>r[3]===id).sort((a,b)=>a[1]===b[1]?(+b[2]||0)-(+a[2]||0):(a[1]<b[1]?1:-1));
  const k={S:'பள்ளி',V:'வேன்',O:'பிற'};
  m.innerHTML=`<p><a href="#" id="bk">← பின்</a></p><div class="card"><div class="big">${esc(s.name)}</div><div class="mu">ID ${s.id} · வகுப்பு ${esc(s.cls)}${s.van?' · வேன்: '+esc(s.route||''):''}</div></div>
  <div class="grid"><div class="card"><div class="mu">பள்ளிக் கட்டணம்</div><div class="row"><span>கட்டணம்</span><b>${fm(s.sf)}</b></div><div class="row"><span>செலுத்தியது</span><b>${fm(s.sp)}</b></div><div class="row"><span>நிலுவை</span><b class="${s.so?'bad':'ok'}">${fm(s.so)}</b></div></div>
